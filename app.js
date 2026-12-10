@@ -765,8 +765,6 @@
     const speakerAName = state.dialogue.speakers?.[0]?.name || turns[0]?.speaker || 'Emma';
     const voiceSig = `${state.dialogue.id}|${state.voiceA}|${state.voiceB}`;
 
-    // 声や会話が変わっていればキャッシュをリセット
-    if (state.turnAudioVoiceSig !== voiceSig) {
     // 声や会話が変わっていればキャッシュをリセット（全ブロック生成済みの再押下でも作り直す）
     const isComplete =
       state.turnAudioCache.length === total && state.turnAudioCache.every(Boolean);
@@ -818,12 +816,10 @@
         );
 
         const modelList = activeModel ? [activeModel, ...candidates] : candidates;
-        const ttsPrompt = `Read the following spoken English line naturally at a clear, comfortable pace for language learners. Do not add any extra words:\n\n${turn.text}`;
 
         const { model, json } = await callGeminiWithFallback(
           modelList,
           () => ({
-            contents: [{ role: 'user', parts: [{ text: ttsPrompt }] }],
             contents: [{ role: 'user', parts: [{ text: turn.text }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],

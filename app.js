@@ -767,6 +767,10 @@
 
     // 声や会話が変わっていればキャッシュをリセット
     if (state.turnAudioVoiceSig !== voiceSig) {
+    // 声や会話が変わっていればキャッシュをリセット（全ブロック生成済みの再押下でも作り直す）
+    const isComplete =
+      state.turnAudioCache.length === total && state.turnAudioCache.every(Boolean);
+    if (state.turnAudioVoiceSig !== voiceSig || isComplete) {
       state.turnAudioCache = new Array(total).fill(null);
       state.turnAudioVoiceSig = voiceSig;
     }
@@ -820,6 +824,7 @@
           modelList,
           () => ({
             contents: [{ role: 'user', parts: [{ text: ttsPrompt }] }],
+            contents: [{ role: 'user', parts: [{ text: turn.text }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {

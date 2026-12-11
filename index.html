@@ -57,19 +57,19 @@
           <div class="field-group field-words">
             <div class="field-label-row">
               <label for="wordCountInput" class="field-label">目標語数</label>
-              <span class="badge-soft"><strong id="wordCountDisplay">300</strong> words</span>
+              <span class="badge-soft"><strong id="wordCountDisplay">150</strong> words</span>
             </div>
             <div class="word-control-row">
-              <input type="range" id="wordCountRange" min="100" max="600" step="20" value="300" aria-label="目標語数スライダー" />
-              <input type="number" id="wordCountInput" min="60" max="800" step="10" value="300" class="input-number" aria-label="目標語数" />
+              <input type="range" id="wordCountRange" min="100" max="600" step="10" value="150" aria-label="目標語数スライダー" />
+              <input type="number" id="wordCountInput" min="60" max="800" step="10" value="150" class="input-number" aria-label="目標語数" />
             </div>
           </div>
 
           <div class="field-group field-level">
             <label for="levelSelect" class="field-label">英語レベル</label>
             <select id="levelSelect" class="select-input">
-              <option value="A2">初級 (A2) — やさしい日常表現</option>
-              <option value="B1-B2" selected>中級 (B1–B2) — 自然な会話・仕事</option>
+              <option value="A2" selected>初級 (A2) — やさしい日常表現</option>
+              <option value="B1-B2">中級 (B1–B2) — 自然な会話・仕事</option>
               <option value="C1">上級 (C1) — ニュース・深い議論</option>
             </select>
           </div>
@@ -327,8 +327,8 @@
 
   <audio id="audioElement" preload="auto"></audio>
 
-  <script src="samples.js?v=2"></script>
-  <script src="audio-aligner.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="samples.js?v=3"></script>
+  <script src="audio-aligner.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

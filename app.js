@@ -206,7 +206,7 @@
     });
 
     el.wordCountInput.addEventListener('input', () => {
-      const num = Math.max(60, Math.min(800, parseInt(el.wordCountInput.value || '300', 10)));
+      const num = Math.max(60, Math.min(800, parseInt(el.wordCountInput.value || '150', 10)));
       el.wordCountDisplay.textContent = num;
       if (num >= 100 && num <= 600) {
         el.wordCountRange.value = num;
@@ -567,7 +567,7 @@
   async function handleGenerateAll() {
     if (!ensureApiKey()) return;
 
-    const targetWords = Math.max(60, Math.min(800, parseInt(el.wordCountInput.value || '300', 10)));
+    const targetWords = Math.max(60, Math.min(800, parseInt(el.wordCountInput.value || '150', 10)));
     const level = el.levelSelect.value;
     const topic = el.topicInput.value.trim();
 

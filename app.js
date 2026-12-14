@@ -43,6 +43,30 @@
     { name: 'Iapetus', label: 'Iapetus（男性・明瞭）' },
   ];
 
+  const PRACTICE_STEPS = {
+    1: {
+      step: 1,
+      title: 'まずは文章を見ながら一緒に読んでみよう',
+      rate: 1.0,
+      visibility: 'show',
+      sub: 'STEP 1 / 3 ・ 速度 1.0x ・ 英文表示',
+    },
+    2: {
+      step: 2,
+      title: '次はゆっくり目に、文章を見ないで読んでみよう',
+      rate: 0.75,
+      visibility: 'blur',
+      sub: 'STEP 2 / 3 ・ 速度 0.75x ・ 英文ぼかし（マウスを載せると確認可）',
+    },
+    3: {
+      step: 3,
+      title: '最後は普通の速さにチャレンジ！',
+      rate: 1.0,
+      visibility: 'blur',
+      sub: 'STEP 3 / 3 ・ 速度 1.0x ・ 英文ぼかし',
+    },
+  };
+
   const state = {
     apiKey: localStorage.getItem(STORAGE_KEYS.apiKey) || '',
     textModel: localStorage.getItem(STORAGE_KEYS.textModel) || 'gemini-2.5-flash',
@@ -71,6 +95,9 @@
     autoScroll: true,
     showJa: false,
     visibilityMode: 'show', // 'show' | 'blur' | 'hide'
+
+    practiceStep: 1, // 1 | 2 | 3
+    practiceCompleted: false,
 
     lastActiveTurnIndex: -1,
     rafId: null,
@@ -127,6 +154,8 @@
     playPauseBtn: document.getElementById('playPauseBtn'),
     playIcon: document.getElementById('playIcon'),
     pauseIcon: document.getElementById('pauseIcon'),
+    practiceGuideTitle: document.getElementById('practiceGuideTitle'),
+    practiceGuideSub: document.getElementById('practiceGuideSub'),
     fwd5Btn: document.getElementById('fwd5Btn'),
     loopBtn: document.getElementById('loopBtn'),
     speedSelect: document.getElementById('speedSelect'),
@@ -281,12 +310,16 @@
     // 英文表示モード切替
     document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.visibilityMode = btn.dataset.visibility;
-        el.dialogueList.classList.remove('mode-blur', 'mode-hide');
-        if (state.visibilityMode === 'blur') el.dialogueList.classList.add('mode-blur');
-        if (state.visibilityMode === 'hide') el.dialogueList.classList.add('mode-hide');
+        setVisibilityMode(btn.dataset.visibility);
+      });
+    });
+
+    // 練習ステップピルの手動切替
+    document.querySelectorAll('.step-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const targetStep = parseInt(pill.dataset.step || '1', 10);
+        stopPlayback();
+        setPracticeStep(targetStep, { resetPosition: true });
       });
     });
 
@@ -319,8 +352,8 @@
     });
 
     el.speedSelect.addEventListener('change', () => {
-      state.playbackRate = parseFloat(el.speedSelect.value);
-      el.audioElement.playbackRate = state.playbackRate;
+      setPlaybackRate(parseFloat(el.speedSelect.value));
+      renderPracticeGuideUI();
       if (state.audioMode === 'browser' && state.isPlaying) {
         startBrowserPlaybackFromTurn(Math.max(0, state.browserCurrentTurn));
       }
@@ -382,7 +415,7 @@
         state.isPlaying = false;
         updatePlayPauseIcon();
         stopHighlightLoop();
-        markAllTurnsDone();
+        handlePracticePlaybackEnded();
       }
     });
 
@@ -886,13 +919,14 @@
 
       resetTurnHighlights();
       updateAudioSourceBadge();
+      setPracticeStep(1, { resetPosition: true });
 
       showStatus(
         'success',
         '全ブロックの音声準備が完了しました！',
         `モデル: ${activeModel || state.ttsModel} / ${total}ブロック / 長さ: ${formatTime(
           merged.duration
-        )} — 再生ボタンを押すか、任意のブロックをクリックして始めましょう。`,
+        )} — 下の「まずは文章を見ながら一緒に読んでみよう」ボタンを押して始めましょう。`,
         5500
       );
     } catch (err) {
@@ -961,6 +995,7 @@
     } else {
       updateAudioSourceBadge();
     }
+    setPracticeStep(1, { resetPosition: true });
   }
 
   function renderDialogueDOM() {
@@ -1057,10 +1092,119 @@
   }
 
   /* --------------------------------------------------------------------------
+   * Guided 3-Step Shadowing Progression
+   * -------------------------------------------------------------------------- */
+  function setVisibilityMode(mode) {
+    state.visibilityMode = mode;
+    document.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.visibility === mode);
+    });
+    el.dialogueList.classList.remove('mode-blur', 'mode-hide');
+    if (mode === 'blur') el.dialogueList.classList.add('mode-blur');
+    if (mode === 'hide') el.dialogueList.classList.add('mode-hide');
+  }
+
+  function setPlaybackRate(rate) {
+    state.playbackRate = rate;
+    el.audioElement.playbackRate = rate;
+    const optVal = rate === 1 ? '1' : String(rate);
+    if ([...el.speedSelect.options].some((o) => o.value === optVal)) {
+      el.speedSelect.value = optVal;
+    }
+  }
+
+  function setPracticeStep(stepNum, { resetPosition = true } = {}) {
+    const cfg = PRACTICE_STEPS[stepNum] || PRACTICE_STEPS[1];
+    state.practiceStep = cfg.step;
+    state.practiceCompleted = false;
+
+    setPlaybackRate(cfg.rate);
+    setVisibilityMode(cfg.visibility);
+
+    if (resetPosition) {
+      if (state.audioMode === 'gemini') {
+        el.audioElement.currentTime = 0;
+      }
+      state.browserCurrentTurn = 0;
+      state.browserCurrentTime = 0;
+      el.seekBar.value = 0;
+      el.currentTimeLabel.textContent = '0:00';
+      resetTurnHighlights();
+    }
+
+    renderPracticeGuideUI();
+  }
+
+  function handlePracticePlaybackEnded() {
+    if (state.practiceStep === 1) {
+      setPracticeStep(2, { resetPosition: true });
+      showStatus(
+        'success',
+        'STEP 1 完了！次はゆっくり（0.75x）で見ずに読んでみましょう',
+        '再生速度を 0.75x、英文をぼかし表示に自動で切り替えました。',
+        5000
+      );
+    } else if (state.practiceStep === 2) {
+      setPracticeStep(3, { resetPosition: true });
+      showStatus(
+        'success',
+        'STEP 2 完了！最後は普通の速さ（1.0x）にチャレンジ！',
+        '再生速度を 1.0x に戻しました。そのまま挑戦してみましょう。',
+        5000
+      );
+    } else {
+      state.practiceCompleted = true;
+      markAllTurnsDone();
+      renderPracticeGuideUI();
+      showStatus(
+        'success',
+        '3ステップ完了！お疲れさまでした',
+        'もう一度最初から挑戦するか、新しい会話を生成して続けましょう。',
+        6000
+      );
+    }
+  }
+
+  function renderPracticeGuideUI() {
+    const cfg = PRACTICE_STEPS[state.practiceStep] || PRACTICE_STEPS[1];
+
+    el.playPauseBtn.classList.remove('step-2', 'step-3', 'completed');
+    if (state.practiceCompleted) {
+      el.playPauseBtn.classList.add('completed');
+      el.practiceGuideTitle.textContent = '3ステップ完了！もう一度最初から挑戦する';
+      el.practiceGuideSub.textContent = 'お疲れさまでした ・ 押すと STEP 1 から再スタートします';
+    } else {
+      if (cfg.step === 2) el.playPauseBtn.classList.add('step-2');
+      if (cfg.step === 3) el.playPauseBtn.classList.add('step-3');
+      el.practiceGuideTitle.textContent = cfg.title;
+      el.practiceGuideSub.textContent = state.isPlaying
+        ? `再生中（押すと一時停止） ・ 速度 ${state.playbackRate}x`
+        : cfg.sub;
+    }
+
+    document.querySelectorAll('.step-pill').forEach((pill) => {
+      const pStep = parseInt(pill.dataset.step || '1', 10);
+      const numEl = pill.querySelector('.step-num');
+      const isDone = state.practiceCompleted || pStep < state.practiceStep;
+      const isActive = !state.practiceCompleted && pStep === state.practiceStep;
+
+      pill.classList.toggle('done', isDone);
+      pill.classList.toggle('active', isActive);
+      if (numEl) {
+        numEl.textContent = isDone ? '✓' : String(pStep);
+      }
+    });
+  }
+
+  /* --------------------------------------------------------------------------
    * Playback Control (Gemini Audio + Browser Speech API)
    * -------------------------------------------------------------------------- */
   function togglePlayPause() {
     if (!state.dialogue) return;
+
+    if (state.practiceCompleted) {
+      setPracticeStep(1, { resetPosition: true });
+    }
 
     if (state.audioMode === 'none') {
       if (state.engine === 'browser') {
@@ -1187,6 +1331,7 @@
     el.playIcon.classList.toggle('hidden', state.isPlaying);
     el.pauseIcon.classList.toggle('hidden', !state.isPlaying);
     el.playPauseBtn.setAttribute('aria-label', state.isPlaying ? '一時停止' : '再生');
+    renderPracticeGuideUI();
   }
 
   /* --------------------------------------------------------------------------
@@ -1360,7 +1505,7 @@
         } else {
           state.isPlaying = false;
           updatePlayPauseIcon();
-          markAllTurnsDone();
+          handlePracticePlaybackEnded();
         }
         return;
       }

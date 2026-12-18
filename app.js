@@ -47,23 +47,23 @@
     1: {
       step: 1,
       title: 'まずは文章を見ながら一緒に読んでみよう',
-      rate: 1.0,
+      rate: 0.75,
       visibility: 'show',
-      sub: 'STEP 1 / 3 ・ 速度 1.0x ・ 英文表示',
+      sub: 'STEP 1 / 3 ・ 速度 0.75x ・ 英文表示',
     },
     2: {
       step: 2,
       title: '次はゆっくり目に、文章を見ないで読んでみよう',
-      rate: 0.75,
+      rate: 0.5,
       visibility: 'blur',
-      sub: 'STEP 2 / 3 ・ 速度 0.75x ・ 英文ぼかし（マウスを載せると確認可）',
+      sub: 'STEP 2 / 3 ・ 速度 0.5x ・ 英文ぼかし（下のボタンで解除可）',
     },
     3: {
       step: 3,
       title: '最後は普通の速さにチャレンジ！',
-      rate: 1.0,
+      rate: 0.75,
       visibility: 'blur',
-      sub: 'STEP 3 / 3 ・ 速度 1.0x ・ 英文ぼかし',
+      sub: 'STEP 3 / 3 ・ 速度 0.75x ・ 英文ぼかし（下のボタンで解除可）',
     },
   };
 
@@ -91,7 +91,7 @@
     isPlaying: false,
     isLooping: false,
     loopTurnIndex: null,
-    playbackRate: 1.0,
+    playbackRate: 0.75,
     autoScroll: true,
     showJa: false,
     visibilityMode: 'show', // 'show' | 'blur' | 'hide'
@@ -159,6 +159,8 @@
     fwd5Btn: document.getElementById('fwd5Btn'),
     loopBtn: document.getElementById('loopBtn'),
     speedSelect: document.getElementById('speedSelect'),
+    toggleBlurBtn: document.getElementById('toggleBlurBtn'),
+    toggleBlurBtnLabel: document.getElementById('toggleBlurBtnLabel'),
     downloadWavBtn: document.getElementById('downloadWavBtn'),
 
     settingsModal: document.getElementById('settingsModal'),
@@ -312,6 +314,15 @@
       btn.addEventListener('click', () => {
         setVisibilityMode(btn.dataset.visibility);
       });
+    });
+
+    // 文面ぼかし解除 / ぼかすボタン
+    el.toggleBlurBtn.addEventListener('click', () => {
+      if (state.visibilityMode === 'show') {
+        setVisibilityMode('blur');
+      } else {
+        setVisibilityMode('show');
+      }
     });
 
     // 練習ステップピルの手動切替
@@ -1102,6 +1113,12 @@
     el.dialogueList.classList.remove('mode-blur', 'mode-hide');
     if (mode === 'blur') el.dialogueList.classList.add('mode-blur');
     if (mode === 'hide') el.dialogueList.classList.add('mode-hide');
+
+    if (el.toggleBlurBtn && el.toggleBlurBtnLabel) {
+      const isHiddenOrBlurred = mode !== 'show';
+      el.toggleBlurBtnLabel.textContent = isHiddenOrBlurred ? '文面ぼかしを解除' : '文面をぼかす';
+      el.toggleBlurBtn.classList.toggle('btn-reveal-highlight', isHiddenOrBlurred);
+    }
   }
 
   function setPlaybackRate(rate) {
@@ -1140,16 +1157,16 @@
       setPracticeStep(2, { resetPosition: true });
       showStatus(
         'success',
-        'STEP 1 完了！次はゆっくり（0.75x）で見ずに読んでみましょう',
-        '再生速度を 0.75x、英文をぼかし表示に自動で切り替えました。',
+        'STEP 1 完了！次はゆっくり（0.5x）で見ずに読んでみましょう',
+        '再生速度を 0.5x、英文をぼかし表示に自動で切り替えました。',
         5000
       );
     } else if (state.practiceStep === 2) {
       setPracticeStep(3, { resetPosition: true });
       showStatus(
         'success',
-        'STEP 2 完了！最後は普通の速さ（1.0x）にチャレンジ！',
-        '再生速度を 1.0x に戻しました。そのまま挑戦してみましょう。',
+        'STEP 2 完了！最後は 0.75x にチャレンジ！',
+        '再生速度を 0.75x に戻しました。そのまま挑戦してみましょう。',
         5000
       );
     } else {
@@ -1159,7 +1176,7 @@
       showStatus(
         'success',
         '3ステップ完了！お疲れさまでした',
-        'もう一度最初から挑戦するか、新しい会話を生成して続けましょう。',
+        '文面を確認したいときは「文面ぼかしを解除」ボタンを押してください。',
         6000
       );
     }

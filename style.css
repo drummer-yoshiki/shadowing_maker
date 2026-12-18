@@ -1056,6 +1056,17 @@ body {
   color: var(--text-light);
 }
 
+.btn-reveal-highlight {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #b45309;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+}
+
+.btn-reveal-highlight:hover:not(:disabled) {
+  background: #fef3c7;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;
